@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AI Budgeting Assistant - MVP</title>
+    <style>
+      body { font-family: Arial, Helvetica, sans-serif; max-width: 900px; margin: 24px auto; }
+      textarea,input,button,select { font: 14px; }
+      .card { border: 1px solid #ddd; padding: 12px; margin-bottom: 12px; border-radius: 6px; }
+      .row { display:flex; gap:8px; align-items:center }
+    </style>
+  </head>
+  <body>
+    <h1>AI Budgeting Assistant (MVP)</h1>
+
+    <div class="card">
+      <h3>Upload CSV</h3>
+      <input id="csvfile" type="file" accept=".csv" />
+      <button onclick="uploadCSV()">Upload</button>
+      <div id="uploadResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>Add Transaction</h3>
+      <div class="row">
+        <input id="t_user" placeholder="user_id (1)" value="1" />
+        <input id="t_date" placeholder="YYYY-MM-DD" />
+        <input id="t_amount" placeholder="amount" />
+      </div>
+      <div class="row">
+        <input id="t_description" placeholder="description" style="flex:1" />
+        <input id="t_merchant" placeholder="merchant" />
+      </div>
+      <button onclick="addTransaction()">Add</button>
+      <div id="addResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>List Transactions</h3>
+      <button onclick="listTransactions()">Refresh</button>
+      <pre id="txlist" style="max-height:200px;overflow:auto"></pre>
+    </div>
+
+    <div class="card">
+      <h3>Quick Categorize</h3>
+      <input id="cat_text" placeholder="description or merchant" style="width:70%" />
+      <button onclick="categorize()">Categorize</button>
+      <div id="catResult"></div>
+    </div>
+
+    <div class="card">
+      <h3>Budget Suggestion</h3>
+      <input id="b_user" value="1" />
+      <input id="b_income" value="50000" />
+      <button onclick="getBudget()">Get Budget</button>
+      <pre id="budgetResult"></pre>
+    </div>
+
+    <div class="card">
+      <h3>Alerts</h3>
+      <button onclick="getAlerts()">Get Alerts</button>
+      <pre id="alertsResult"></pre>
+    </div>
+
+    <script>
+    const base = '';
+
+    async function uploadCSV(){
+      const f = document.getElementById('csvfile').files[0];
+      if(!f){ alert('choose file'); return }
+      const fd = new FormData();
+      fd.append('file', f);
+      const res = await fetch(base + '/upload_csv', { method: 'POST', body: fd });
+      const j = await res.json();
+      document.getElementById('uploadResult').innerText = JSON.stringify(j);
+    }
+
+    async function addTransaction(){
+      const payload = {
+        user_id: parseInt(document.getElementById('t_user').value||'1'),
+        date: document.getElementById('t_date').value||null,
+        amount: parseFloat(document.getElementById('t_amount').value||'0'),
+        description: document.getElementById('t_description').value||'',
+        merchant: document.getElementById('t_merchant').value||null
+      };
+      const res = await fetch(base + '/transactions', { method: 'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(payload)});
+      const j = await res.json();
+      document.getElementById('addResult').innerText = JSON.stringify(j);
+      listTransactions();
+    }
+
+    async function listTransactions(){
+      const res = await fetch(base + '/transactions');
+      const j = await res.json();
+      document.getElementById('txlist').innerText = JSON.stringify(j, null, 2);
+    }
+
+    async function categorize(){
+      const payload = { user_id:1, amount:0, description: document.getElementById('cat_text').value };
+      const res = await fetch(base + '/categorize', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(payload)});
+      const j = await res.json();
+      document.getElementById('catResult').innerText = JSON.stringify(j);
+    }
+
+    async function getBudget(){
+      const user = document.getElementById('b_user').value || '1';
+      const income = document.getElementById('b_income').value || '50000';
+      const res = await fetch(base + `/budget_suggestion?user_id=${user}&monthly_income=${income}`);
+      const j = await res.json();
+      document.getElementById('budgetResult').innerText = JSON.stringify(j, null, 2);
+    }
+
+    async function getAlerts(){
+      const user = document.getElementById('b_user').value || '1';
+      const income = document.getElementById('b_income').value || '50000';
+      const res = await fetch(base + `/alerts?user_id=${user}&monthly_income=${income}`);
+      const j = await res.json();
+      document.getElementById('alertsResult').innerText = JSON.stringify(j, null, 2);
+    }
+
+    // initial load
+    listTransactions();
+    </script>
+  </body>
+</html>
